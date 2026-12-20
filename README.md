@@ -55,4 +55,4 @@ GitHub Actions lance les tests puis publie la présentation sur GitHub Pages à 
 - [RFC 5116 · AEAD](https://www.rfc-editor.org/rfc/rfc5116.html), [RFC 8017 · RSA-OAEP](https://www.rfc-editor.org/rfc/rfc8017.html), [RFC 9106 · Argon2](https://www.rfc-editor.org/rfc/rfc9106.html) et [RFC 2104 · HMAC](https://www.rfc-editor.org/rfc/rfc2104.html)
 - [W3C · Web Cryptography API](https://www.w3.org/TR/webcrypto/)
 
-Interface adaptée du projet [SSH-Telnet-Protocols](https://github.com/Rjeb-Anas/SSH-Telnet-Protocols). Logo FST Fès, polices Manrope, Source Serif 4 et JetBrains Mono, icônes Lucide. Les mentions des bibliothèques figurent dans `THIRD_PARTY_NOTICES.txt`.
+Interface adaptée du projet [SSH-Telnet-Protocols](https://github.com/Rjeb-Anas/SSH-Telnet-Protocols). Polices Manrope, Source Serif 4 et JetBrains Mono, icônes Lucide. Les mentions des bibliothèques figurent dans `THIRD_PARTY_NOTICES.txt`.

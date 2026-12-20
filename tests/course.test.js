@@ -25,5 +25,5 @@ test('Les exemples numériques du cours correspondent aux octets des simulations
   assert.equal([...aa].filter((v, i) => v !== bb[i]).length, 136)
   assert.equal(slides[4].example[1].join(''), hex(await digest(encode('abc'))))
   assert.equal(hex(await digest(encode('abc\n'))).slice(0, 8), 'edeaaff3')
-  assert.equal(encode('Fès').length, 4)
+  assert.equal(encode('clé').length, 4)
 })

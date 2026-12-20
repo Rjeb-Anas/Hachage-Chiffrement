@@ -74,9 +74,9 @@ function Field({ value, change, label, disabled = false, max = 80 }) {
   )
 }
 function Avalanche() {
-  const [text, edit] = useState('Bonjour Fès'),
+  const [text, edit] = useState('Bonjour AR'),
     [mode, setMode] = useState(0),
-    [other, setOther] = useState('Bonjour Fès !'),
+    [other, setOther] = useState('Bonjour AR !'),
     [bit, pick] = useState(7)
   const [result, save] = useState(null)
   const input = encode(text),
@@ -101,10 +101,10 @@ function Avalanche() {
         <Tabs labels={['Inverser un bit', 'Comparer deux textes']} selected={mode} choose={setMode} />
         <Reset
           reset={() => {
-            edit('Bonjour Fès')
+            edit('Bonjour AR')
             setMode(0)
             pick(7)
-            setOther('Bonjour Fès !')
+            setOther('Bonjour AR !')
           }}
         />
       </div>

@@ -13,7 +13,7 @@ test('SHA-256 et sélection du bit de poids faible', async () => {
 })
 test('AES-GCM, nonce différent et rejet des modifications', async () => {
   const key = await makeKey(),
-    text = 'Message à Fès 🔑'
+    text = 'Message à AR 🔑'
   const a = await seal(text, key),
     b = await seal(text, key)
   assert.equal(a.iv.length, 12)

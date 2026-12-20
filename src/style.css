@@ -182,14 +182,6 @@ nav,
   height: 50px;
   object-fit: contain;
 }
-.brand span {
-  color: #8c96aa;
-}
-.brand p {
-  font-size: 13px;
-  letter-spacing: 0;
-  font-weight: 580;
-}
 .home,
 .slide {
   display: flex;

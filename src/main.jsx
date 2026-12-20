@@ -31,7 +31,7 @@ import Print from './Print'
 import { slides, chapters, exercises, decisions, vocabulary } from './lessons'
 import { references } from './course'
 import Lab from './Labs'
-import logo from './fst-fes-logo.png'
+import logo from './ar.svg?inline'
 const num = (n) => String(n).padStart(2, '0')
 const labs = slides.filter((s) => s.lab)
 const demos = [
@@ -457,7 +457,7 @@ function App() {
     }
   }, [])
   useEffect(() => {
-    document.title = (page ? slides[page - 1].title + ' · ' : '') + 'Hachage & chiffrement · FST Fès'
+    document.title = (page ? slides[page - 1].title + ' · ' : '') + 'Hachage & chiffrement · AR'
     function key(e) {
       if (
         menu ||
@@ -487,10 +487,7 @@ function App() {
     <main className={home ? 'cover' : read ? 'book' : 'deck'}>
       <header className="top">
         <button className="brand" title="Accueil" onClick={() => go(0)}>
-          <img src={logo} alt="" />
-          <div>
-            FST Fès <span>·</span> USMBA<p>Faculté des Sciences et Techniques</p>
-          </div>
+          <img src={logo} alt="AR" />
         </button>
         <nav>
           {!home && (

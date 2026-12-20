@@ -59,13 +59,13 @@ export const slides = [
       ],
     ],
     [
-      'Le mot « Fès » en UTF-8',
-      ['F    46', 'è    C3 A8', 's    73'],
+      'Le mot « clé » en UTF-8',
+      ['c    63', 'l    6C', 'é    C3 A9'],
       'Trois lettres occupent quatre octets, donc 32 bits.',
     ],
     [
-      'Pour lire une valeur hexadécimale, séparez-la en paires. Dans 46 C3 A8 73, la première paire vaut 4 × 16 + 6, soit 70 en décimal. C’est le code de la lettre F. En binaire, cet octet s’écrit 01000110.',
-      'Les octets C3 et A8 représentent ensemble la lettre è en UTF-8. Si un logiciel enregistre le texte avec un autre encodage, les octets peuvent changer alors que l’affichage reste identique.',
+      'Pour lire une valeur hexadécimale, séparez-la en paires. Dans 63 6C C3 A9, la première paire vaut 6 × 16 + 3, soit 99 en décimal. C’est le code de la lettre c. En binaire, cet octet s’écrit 01100011.',
+      'Les octets C3 et A9 représentent ensemble la lettre é en UTF-8. Si un logiciel enregistre le texte avec un autre encodage, les octets peuvent changer alors que l’affichage reste identique.',
       'Cette distinction explique beaucoup de vérifications qui échouent. Un caractère accentué peut même être représenté en Unicode par une seule lettre ou par une lettre suivie d’un accent combinant. Pour vérifier un fichier, travaillez sur ses octets originaux.',
     ],
   ),
