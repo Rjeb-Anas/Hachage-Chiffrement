@@ -1,51 +1,62 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
-  ArrowLeft,
   ArrowUpRight,
+  ArrowLeft,
   Fingerprint,
   FileCheck2,
   LockKeyhole,
   KeyRound,
-  ChevronLeft,
-  ChevronRight,
   Play,
   Maximize,
   Minimize,
   List,
   House,
   X,
-  Layers,
+  BookOpen,
   FlaskConical,
   ExternalLink,
+  Printer,
+  Download,
+  ChevronDown,
+  GraduationCap,
 } from 'lucide-react'
 import '@fontsource-variable/manrope/index.css'
+import '@fontsource-variable/source-serif-4/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import './style.css'
-import Chip from './Chip'
-import Figure from './Figure'
-import { slides, references, comparison } from './course'
-import Lab from './Labs'
 import './labs.css'
+import Print from './Print'
+import { slides, chapters, exercises, decisions, vocabulary } from './lessons'
+import { references } from './course'
+import Lab from './Labs'
 import logo from './fst-fes-logo.png'
-
 const num = (n) => String(n).padStart(2, '0')
-const total = slides.length
 const labs = slides.filter((s) => s.lab)
-const indexFromHash = () => Math.min(total, Math.max(0, parseInt(location.hash.slice(1), 10) || 0))
-
 const demos = [
-  [Fingerprint, 'Effet avalanche', 'SHA-256 bit par bit'],
-  [FileCheck2, 'Intégrité des fichiers', 'Comparer deux fichiers'],
-  [LockKeyhole, 'Clé secrète', 'AES-256-GCM'],
-  [KeyRound, 'Envoi hybride', 'RSA-OAEP et AES'],
+  [Fingerprint, 'Effet avalanche', 'SHA-256'],
+  [FileCheck2, 'Intégrité des fichiers', 'Comparaison'],
+  [LockKeyhole, 'Clé secrète', 'AES-GCM'],
+  [KeyRound, 'Envoi hybride', 'RSA-OAEP + AES'],
 ]
-function Cover({ start }) {
+const chapter = (n) => Math.min(chapters.length - 1, Math.floor((n - 1) / 4))
+const total = slides.length
+function locationState() {
+  const hash = location.hash.slice(1)
+  // Les liens numériques historiques ouvrent la leçon correspondante.
+  const legacy = [0, 1, 5, 7, 8, 9, 10, 11, 13, 15, 16, 17, 19, 20, 22, 25, 23]
+  const [mode, str] = hash.split('-')
+  const page = legacy[hash] ?? Number(str)
+  return page >= 1 && page <= total && Number.isInteger(page)
+    ? { mode: mode === 'lire' ? 'read' : 'show', page }
+    : { mode: 'home', page: 0 }
+}
+function Cover({ go }) {
   return (
     <div className="home">
       <div className="hero">
-        <div className="heroText">
+        <div>
           <small>
             <i />
             Cryptographie appliquée
@@ -53,31 +64,37 @@ function Cover({ start }) {
           <h1>
             Hachage <span>&amp;</span>
             <br />
-            Chiffrement
+            chiffrement
           </h1>
-          <p>Comment vérifier un fichier, protéger un message et transmettre une clé de façon sûre ?</p>
+          <p>
+            Suivez un relevé de notes pour apprendre à vérifier un fichier, à protéger son contenu et à
+            identifier son auteur.
+          </p>
           <div className="actions">
-            <button className="primary" onClick={start}>
-              <Play fill="currentColor" />
-              Démarrer la présentation
+            <button className="primary" onClick={() => go(1, 'read')}>
+              <BookOpen />
+              Lire le cours
             </button>
-            <span>
-              <Layers size={17} />
-              {total} diapositives
-            </span>
+            <button onClick={() => go(1, 'show')}>
+              <Play />
+              Présenter
+            </button>
+          </div>
+          <div className="meta">
+            6 chapitres <i /> {total} diapositives <i /> 6 exercices corrigés
           </div>
         </div>
-        <Chip />
+        <Print />
       </div>
-      <section className="demos" aria-labelledby="labsTitle">
-        <h2 id="labsTitle">Simulations interactives</h2>
+      <section className="quick">
+        <h2>Simulations interactives</h2>
         <div className="chapters">
-          {demos.map(([Icon, title, note], i) => (
-            <button key={title} onClick={() => start(slides.indexOf(labs[i]) + 1)}>
+          {demos.map(([Icon, title, type], i) => (
+            <button key={title} onClick={() => go(slides.indexOf(labs[i]) + 1, 'show')}>
               <Icon />
               <div>
                 <b>{title}</b>
-                <p>{note}</p>
+                <span>{type}</span>
               </div>
               <ArrowUpRight />
             </button>
@@ -87,61 +104,248 @@ function Cover({ start }) {
     </div>
   )
 }
-function Course({ slide: s }) {
-  if (s.table)
-    return (
-      <table>
-        <thead>
-          <tr>
-            <th>Critère</th>
-            <th>Hachage · SHA-256</th>
-            <th>Chiffrement · AES-GCM</th>
-          </tr>
-        </thead>
-        <tbody>
-          {comparison.map(([label, a, b]) => (
-            <tr key={label}>
-              <th>{label}</th>
-              <td>{a}</td>
-              <td>{b}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    )
+function Example({ data }) {
+  const [title, lines, caption] = data
+  return (
+    <figure>
+      <small>Exemple</small>
+      <h3>{title}</h3>
+      <div>
+        {lines.map((line) => (
+          <code key={line}>{line}</code>
+        ))}
+      </div>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  )
+}
+function Special({ s }) {
+  if (s.lab) return <Lab id={s.lab} />
   if (s.refs)
     return (
       <div className="refs">
         {references.map(([id, t, d, url]) => (
-          <a key={id} href={url} target="_blank" rel="noreferrer">
+          <a key={url} href={url} target="_blank" rel="noreferrer">
             <small>{id}</small>
             <div>
               <b>{t}</b>
               <p>{d}</p>
             </div>
-            <ExternalLink size={18} />
+            <ExternalLink size={16} />
           </a>
         ))}
       </div>
     )
-  return (
-    <div className="lesson">
-      <div>
-        {s.rows.map(([title, desc], i) => (
-          <article key={title}>
-            <small>{num(i + 1)}</small>
-            <div>
-              <h2>{title}</h2>
-              <p>{desc}</p>
-            </div>
-          </article>
+  if (s.glossary)
+    return (
+      <dl>
+        {vocabulary.map(([term, def]) => (
+          <div key={term}>
+            <dt>{term}</dt>
+            <dd>{def}</dd>
+          </div>
         ))}
-      </div>
-      <Figure slide={s} />
+      </dl>
+    )
+  if (s.table)
+    return (
+      <table>
+        <thead>
+          <tr>
+            <th>Besoin</th>
+            <th>Mécanisme</th>
+            <th>Condition</th>
+          </tr>
+        </thead>
+        <tbody>
+          {decisions.map(([a, b, c]) => (
+            <tr key={a}>
+              <th>{a}</th>
+              <td>{b}</td>
+              <td>{c}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+}
+function Points({ s }) {
+  return (
+    <div className="points">
+      {s.points.map(([label, text], i) => (
+        <div key={label}>
+          <span>{num(i + 1)}</span>
+          <div>
+            <h3>{label}</h3>
+            <p>{text}</p>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
-
+function Summary({ s, page }) {
+  return (
+    <div className="slide" key={page}>
+      <div className="heading">
+        <small>
+          <i />
+          {num(chapter(page) + 1)} / {chapters[chapter(page)][0]} {s.lab && ' · Simulation'}
+        </small>
+        <h1>{s.title}</h1>
+        <p>{s.intro}</p>
+      </div>
+      {s.example ? (
+        <div className="pair">
+          <Points s={s} />
+          <Example data={s.example} />
+        </div>
+      ) : (
+        <Special s={s} />
+      )}
+    </div>
+  )
+}
+function Reading({ page, go, update }) {
+  const ch = chapter(page)
+  const prev = useRef(page)
+  useLayoutEffect(() => {
+    if (page !== prev.current) {
+      document.getElementById('section-' + page)?.scrollIntoView({ block: 'start' })
+      prev.current = page
+    }
+  }, [page])
+  useLayoutEffect(() => {
+    if (page !== ch * 4 + 1) document.getElementById('section-' + page)?.scrollIntoView()
+    else window.scrollTo(0, 0)
+    const sections = [...document.querySelectorAll('.segment')]
+    const scrolling = () => {
+      let visible =
+        sections.filter((el) => el.getBoundingClientRect().top < innerHeight * 0.38).pop() || sections[0]
+      if (scrollY + innerHeight >= document.documentElement.scrollHeight - 3) visible = sections.at(-1)
+      const n = Number(visible.dataset.n)
+      if (prev.current !== n) {
+        prev.current = n
+        update(n)
+      }
+    }
+    window.addEventListener('scroll', scrolling, { passive: true })
+    return () => window.removeEventListener('scroll', scrolling)
+  }, [])
+  return (
+    <div className="reader">
+      <aside>
+        <small>Parcours du cours</small>
+        {chapters.map(([label], i) => (
+          <button
+            key={label}
+            onClick={() => go(i * 4 + 1, 'read')}
+            aria-current={ch === i ? 'step' : undefined}
+          >
+            <span>{num(i + 1)}</span>
+            {label}
+          </button>
+        ))}
+        <a href="./Cours-Hachage-Chiffrement.pdf" download className="pdf">
+          <Download />
+          Cours en PDF
+        </a>
+        <button className="printBtn" onClick={() => window.print()}>
+          <Printer />
+          Imprimer le chapitre
+        </button>
+      </aside>
+      <div className="paper">
+        <a href="./Cours-Hachage-Chiffrement.pdf" download className="mobilePDF">
+          <Download />
+          Cours en PDF
+        </a>
+        <div className="chapterIntro">
+          <small>
+            <i />
+            Chapitre {num(ch + 1)} sur 06
+          </small>
+          <h1>{chapters[ch][0]}</h1>
+          <p>{chapters[ch][1]}</p>
+        </div>
+        {slides.slice(ch * 4, ch === 5 ? total : ch * 4 + 4).map((s, i) => {
+          const n = ch * 4 + i + 1
+          return (
+            <section key={n} data-n={n} className="segment" id={'section-' + n}>
+              <div className="sub">
+                <small>
+                  {s.lab ? 'Simulation guidée' : 'Leçon'} {num(n)}
+                </small>
+                <button onClick={() => go(n, 'show')} title="Présenter cette page">
+                  <Play />
+                  Présenter
+                </button>
+              </div>
+              <h2>{s.title}</h2>
+              <p className="lead">{s.intro}</p>
+              {s.example ? (
+                <>
+                  <div className="recap">
+                    {s.points.map(([label, text]) => (
+                      <p key={label}>
+                        <strong>{label}</strong> {text}
+                      </p>
+                    ))}
+                  </div>
+                  <Example data={s.example} />
+                  <div className="exposition">
+                    {s.reading.map((p) => (
+                      <p key={p}>{p}</p>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {s.lab && <h3>Manipulation</h3>}
+                  <Special s={s} />
+                  {s.reading && (
+                    <div className="exposition">
+                      <h3>{s.lab ? 'Comment interpréter les résultats' : 'Raisonnement'}</h3>
+                      {s.reading.map((p) => (
+                        <p key={p}>{p}</p>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          )
+        })}
+        <div className="exercise">
+          <small>
+            <GraduationCap />
+            Exercice d’application
+          </small>
+          <h2>À vous de l’expliquer</h2>
+          <p>{exercises[ch][0]}</p>
+          <details>
+            <summary>
+              Voir le corrigé <ChevronDown />
+            </summary>
+            <p>{exercises[ch][1]}</p>
+          </details>
+        </div>
+        <div className="ends">
+          {ch > 0 && (
+            <button onClick={() => go((ch - 1) * 4 + 1, 'read')}>
+              <ArrowLeft />
+              Précédent
+            </button>
+          )}
+          <button className="primary" onClick={() => go(ch === 5 ? 0 : (ch + 1) * 4 + 1, 'read')}>
+            {ch === 5 ? 'Retour à l’accueil' : 'Chapitre suivant'}
+            <ArrowRight />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 function Menu({ type, close, current, go }) {
   const ref = useRef(null)
   const choices = type === 'labs' ? labs : slides
@@ -197,7 +401,7 @@ function Menu({ type, close, current, go }) {
               >
                 <strong>{num(n)}</strong>
                 <div>
-                  <small>{s.section}</small>
+                  <small>{s.lab ? 'Simulation' : chapters[chapter(n)][0]}</small>
                   <b>{s.title}</b>
                 </div>
                 {s.lab && <FlaskConical />}
@@ -209,31 +413,42 @@ function Menu({ type, close, current, go }) {
     </dialog>
   )
 }
+
 function App() {
-  const [page, setPage] = useState(indexFromHash),
-    [menu, setMenu] = useState(''),
+  const [state, set] = useState(locationState),
+    [menu, open] = useState(''),
     [full, setFull] = useState(false)
-  const slide = slides[page - 1]
-  function go(n) {
-    setMenu('')
-    setPage(n)
-    history.replaceState(null, '', location.pathname + location.search + (n ? '#' + n : ''))
-    window.scrollTo(0, 0)
+  const { mode, page } = state,
+    home = !page,
+    read = mode === 'read'
+  const replace = (n, m) =>
+    history.replaceState(
+      null,
+      '',
+      location.pathname + location.search + (n ? '#' + (m === 'read' ? 'lire' : 'diapo') + '-' + n : ''),
+    )
+  function go(n, m = read ? 'read' : 'show') {
+    open('')
+    set({ mode: n ? m : 'home', page: n })
+    replace(n, m)
+    if (!(read && m === 'read' && chapter(n) === chapter(page))) window.scrollTo(0, 0)
+    else if (n === page) document.getElementById('section-' + n)?.scrollIntoView()
   }
-  function advance(d) {
-    if (page + d >= 0 && page + d <= total) go(page + d)
+  function update(n) {
+    replace(n, 'read')
+    set({ page: n, mode: 'read' })
   }
   function fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     else document.documentElement.requestFullscreen?.().catch(() => {})
   }
-  function start(n) {
-    if (!document.fullscreenElement && document.fullscreenEnabled) fullscreen()
-    go(typeof n === 'number' ? n : 1)
-  }
   useEffect(() => {
+    const hash = () => {
+      set(locationState())
+      open('')
+      window.scrollTo(0, 0)
+    }
     const update = () => setFull(!!document.fullscreenElement)
-    const hash = () => go(indexFromHash())
     document.addEventListener('fullscreenchange', update)
     window.addEventListener('hashchange', hash)
     return () => {
@@ -242,7 +457,7 @@ function App() {
     }
   }, [])
   useEffect(() => {
-    document.title = (slide ? slide.title + ' · ' : '') + 'Hachage & Chiffrement · FST Fès'
+    document.title = (page ? slides[page - 1].title + ' · ' : '') + 'Hachage & chiffrement · FST Fès'
     function key(e) {
       if (
         menu ||
@@ -253,14 +468,15 @@ function App() {
         e.target.closest('input,select,textarea')
       )
         return
-      if (['b', 'B', ':'].includes(e.key)) setMenu('all')
+      if (['b', 'B', ':'].includes(e.key)) open('all')
       else if (['f', 'F'].includes(e.key)) fullscreen()
-      else if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key)) advance(1)
-      else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) advance(-1)
+      else if (read) return
+      else if (['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key) && page < total) go(page + 1)
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key) && page) go(page - 1)
       else if (e.key === 'Home') go(0)
       else if (e.key === 'End') go(total)
-      else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('a,button'))
-        page ? advance(1) : start()
+      else if (['Enter', ' '].includes(e.key) && !e.target.closest('button,a') && page < total)
+        go(page + 1)
       else return
       e.preventDefault()
     }
@@ -268,23 +484,33 @@ function App() {
     return () => window.removeEventListener('keydown', key)
   })
   return (
-    <main className={page ? 'deck' : 'cover'}>
+    <main className={home ? 'cover' : read ? 'book' : 'deck'}>
       <header className="top">
-        <button className="brand" onClick={() => go(0)} title="Accueil">
+        <button className="brand" title="Accueil" onClick={() => go(0)}>
           <img src={logo} alt="" />
           <div>
-            FST FÈS <span>·</span> USMBA<p>Faculté des Sciences et Techniques</p>
+            FST Fès <span>·</span> USMBA<p>Faculté des Sciences et Techniques</p>
           </div>
         </button>
         <nav>
-          {page > 0 && (
-            <button className="icon" title="Accueil" onClick={() => go(0)}>
+          {!home && (
+            <button className="icon homeIcon" title="Accueil" onClick={() => go(0)}>
               <House />
             </button>
           )}
-          <button onClick={() => setMenu('all')}>
+          {!home && (
+            <button
+              className="mode"
+              onClick={() => go(page, read ? 'show' : 'read')}
+              title={read ? 'Présenter' : 'Lire le cours'}
+            >
+              {read ? <Play /> : <BookOpen />}
+              <span>{read ? 'Présenter' : 'Lire le cours'}</span>
+            </button>
+          )}
+          <button title="Sommaire" onClick={() => open('all')}>
             <List />
-            Sommaire <kbd>B</kbd>
+            <span>Sommaire</span>
           </button>
           {document.fullscreenEnabled && (
             <button title={full ? 'Réduire' : 'Plein écran'} className="icon" onClick={fullscreen}>
@@ -293,69 +519,42 @@ function App() {
           )}
         </nav>
       </header>
-      {page ? (
-        <div className="slide" data-section={slide.section} key={page}>
-          <div className="heading">
-            <small>
-              <i />
-              {slide.section}
-            </small>
-            <h1>{slide.title}</h1>
-            <p>{slide.intro}</p>
-          </div>
-          {slide.lab ? <Lab id={slide.lab} /> : <Course slide={slide} />}
-        </div>
+      {home ? (
+        <Cover go={go} />
+      ) : read ? (
+        <Reading key={chapter(page)} {...{ page, go, update }} />
       ) : (
-        <Cover start={start} />
+        <Summary s={slides[page - 1]} page={page} />
       )}
-      {page ? (
+      {mode === 'show' && (
         <footer className="foot">
-          <button title="Simulations" className="jump" onClick={() => setMenu('labs')}>
+          <button title="Simulations" className="jump" onClick={() => open('labs')}>
             <FlaskConical />
             <span>Simulations</span>
           </button>
           <div className="pages">
             <b>{num(page)}</b> / {total}
-            <div>
-              {slides.map((s, i) => (
-                <button
-                  key={s.title}
-                  aria-label={s.title}
-                  title={s.title}
-                  aria-current={i + 1 === page ? 'page' : undefined}
-                  data-done={i < page}
-                  onClick={() => go(i + 1)}
-                />
-              ))}
-            </div>
+            <progress max={total} value={page} />
           </div>
           <nav>
             <button title="Diapositive précédente" className="icon" onClick={() => go(page - 1)}>
-              <ChevronLeft />
+              <ArrowLeft />
             </button>
             <button className="primary" onClick={() => go(page === total ? 0 : page + 1)}>
               {page === total ? 'Accueil' : 'Suivant'}
-              <ChevronRight />
+              <ArrowRight />
             </button>
           </nav>
         </footer>
-      ) : (
-        <footer className="foot">
-          <span>
-            FST Fès <em /> Année universitaire 2026–2027
-          </span>
-          <span>
-            <kbd>
-              <ArrowLeft />
-            </kbd>
-            <kbd>
-              <ArrowRight />
-            </kbd>{' '}
-            Navigation au clavier
-          </span>
-        </footer>
       )}
-      {menu && <Menu type={menu} current={page} close={() => setMenu('')} go={go} />}
+      {menu && (
+        <Menu
+          type={menu}
+          current={page}
+          close={() => open('')}
+          go={(n) => go(n, read || home ? 'read' : 'show')}
+        />
+      )}
     </main>
   )
 }
